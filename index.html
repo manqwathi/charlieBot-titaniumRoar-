@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CharlieBot: TitaniumRoar</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-yellow: #fbbf24;
+            --accent-red: #ef4444;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 12px;
+            margin: 0;
+        }
+        body.modal-open { overflow: hidden; height: 100vh; }
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 12px;
+            border: 1px solid #334155;
+        }
+        h1 { margin: 0; color: var(--accent-blue); font-size: 24px; }
+        h2 { margin-top: 0; font-size: 14px; color: var(--accent-blue); text-transform: uppercase; letter-spacing: 0.5px; }
+        .metric-line { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+        .metric-val { font-family: monospace; font-weight: bold; }
+        .input-group { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        label { font-size: 13px; color: #94a3b8; }
+        input {
+            background-color: #0f172a; color: var(--text-main);
+            border: 1px solid #475569; border-radius: 4px;
+            padding: 6px; width: 85px; text-align: center; font-family: monospace;
+        }
+        button {
+            background-color: var(--accent-blue); color: #0f172a;
+            border: none; padding: 12px; border-radius: 6px;
+            font-weight: bold; font-size: 14px; width: 100%; cursor: pointer;
+        }
+        .btn-sec { background-color: #334155; color: var(--text-main); margin-top: 10px; }
+        .btn-danger { background-color: var(--accent-red); color: white; }
+        
+        /* 📇 Popup Modal Overlay Configuration */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15,23,42,0.9); display: flex;
+            justify-content: center; align-items: center; z-index: 1000;
+            padding: 16px; visibility: hidden; opacity: 0;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+        .modal.active { visibility: visible; opacity: 1; }
+        .modal-content {
+            background-color: #1e293b; border: 2px solid var(--accent-blue);
+            border-radius: 12px; width: 100%; max-width: 400px; padding: 16px;
+        }
+        .modal-grid button { margin-bottom: 10px; }
+
+        /* Scannable Terminal Log Window */
+        #console-out {
+            background-color: #020617; border-radius: 6px; height: 200px;
+            overflow-y: auto; padding: 10px; font-family: monospace;
+            font-size: 11px; line-height: 1.5; border: 1px solid #1e293b;
+        }
+        .log { margin-bottom: 4px; border-left: 3px solid #475569; padding-left: 6px; }
+        .log-ok { border-left-color: var(--accent-green); color: var(--accent-green); }
+        .log-run { border-left-color: var(--accent-yellow); color: var(--accent-yellow); }
+        .log-err { border-left-color: var(--accent-red); color: var(--accent-red); }
+        
+/* Fixed vertical shaft lining structure */
+.shaft-barrel {
+    position: absolute;
+    top: 0; left: 40px;
+    width: 25px; height: 100%;
+    border-left: 2px dashed #00ff00;
+    border-right: 2px dashed #00ff00;
+    background: linear-gradient(180deg, #111 0%, #222 100%);
+}
+/* Pulsating methane anomaly gas pocket target */
+.gas-pocket-anomaly {
+    position: absolute;
+    bottom: 32px; right: 20px;
+    width: 35px; height: 30px;
+    border: 1px dotted #00ff00;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 8px; font-weight: bold;
+    background-color: rgba(0, 255, 0, 0.1);
+    animation: pulse 1.5s infinite alternate;
+    transition: border-color 0.3s, color 0.3s, background-color 0.3s;
+}
+/* FIXED: Locks the DOS window to a tight, centered box on mobile screens */
+.dos-content {
+    background-color: #000000;
+    border: 2px solid #00ff00;
+    border-radius: 4px;
+    width: 100%;
+    max-width: 360px;
+    padding: 12px;
+    font-family: 'Courier New', monospace;
+    color: #00ff00;
+    margin: auto;
+}
+
+/* FIXED: Rigidly confines the absolute-positioned shape layers inside a clean square box */
+.mine-profile-box {
+    position: relative !important;
+    width: 100%;
+    height: 140px;
+    background-color: #050505;
+    border: 1px solid #00ff00;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+/* FIXED: Turns basic text strings into stylized, high-tech engineering cubes */
+.cube-block {
+    position: absolute;
+    width: 26px;
+    height: 22px;
+    border: 1px solid #00ff00;
+    font-size: 10px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    /* Enables silky-smooth sliding layout movement animations across the rail track */
+    transition: left 0.4s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.3s, border-color 0.3s, color 0.3s;
+}
+
+/* Distinct color layouts for engineers to identify module placement */
+#cube1-view { bottom: 35px; left: 75px; background-color: rgba(0, 255, 0, 0.15); color: #00ff00; }
+#cube3-view { bottom: 35px; left: 110px; background-color: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8; }
+#cube2-view { bottom: 35px; left: 145px; background-color: rgba(251, 191, 36, 0.15); border-color: #fbbf24; color: #fbbf24; }
+
+/* Dynamic danger breach class triggered by automated sensor calculations */
+.cube-danger-active {
+    background-color: rgba(239, 68, 68, 0.3) !important;
+    border-color: #ef4444 !important;
+    color: #ef4444 !important;
+    box-shadow: 0 0 8px #ef4444;
+}
+@keyframes pulse { from { opacity: 0.4; } to { opacity: 1; } }
+/* Vibration tremor animation profile */
+@keyframes structural-shake {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    20% { transform: translate(-4px, 4px) scale(1.02); }
+    40% { transform: translate(-4px, -4px) scale(0.98); }
+    60% { transform: translate(4px, 4px) scale(1.01); }
+    80% { transform: translate(4px, -4px) scale(1); }
+}
+/* Trigger class applied dynamically by CharlieBot AI */
+.shockwave-active {
+    animation: structural-shake 0.4s ease-in-out 2;
+    border-color: var(--accent-red) !important;
+}
+
+    </style>
+</head>
+<body>
+
+    <!-- 1. Live Responding Header Telemetry -->
+    <div class="card">
+        <h1>CharlieBot: TitaniumRoar 🦾🔥</h1>
+        <p style="font-size: 12px; color: #94a3b8; margin: 4px 0 12px 0;">N1 Subterranean Logic Framework Panel</p>
+        <h2>Telemetry Stream (Cube 2 & 3)</h2>
+        <div class="metric-line"><span>Methane Gas Level:</span><span id="h-methane" class="metric-val" style="color:var(--accent-green);">0.00%</span></div>
+        <div class="metric-line"><span>Cube 2 Air Flow:</span><span id="h-flow" class="metric-val">0.0 m³/s</span></div>
+        <div class="metric-line"><span>System Safety State:</span><span id="h-state" class="metric-val" style="color:var(--accent-green);">OPTIMAL</span></div>
+    </div>
+
+    <!-- 2. Consolidated Parameters & Launch Panel -->
+    <div class="card">
+        <h2>System Parameters</h2>
+        <div class="input-group">
+            <label for="in-mass">Cube Mass (kg):</label>
+            <input type="number" id="in-mass" value="4500">
+        </div>
+        <div class="input-group">
+            <label for="in-angle">Rail Incline Angle (°):</label>
+            <input type="number" id="in-angle" value="5">
+        </div>
+        <button id="btn-main" onclick="runSequence('oscillate')">INITIATE DEPLOYMENT</button>
+        <button class="btn-sec" onclick="togglePopup(true)">OPEN ADVANCED SEQUENCES</button>
+        <div class="input-group">
+    <label for="in-vel">Transit Velocity (m/s):</label>
+    <input type="number" id="in-vel" value="2.5" step="0.5">
+</div>
+
+    </div>
+
+    <!-- 3. Kinetic and Air Flow Analysis Window -->
+    <div class="card">
+        <h2>Kinetic & Airway Deployment Analytics</h2>
+        <div id="console-out">> Systems active. Awaiting protocol sequence command...</div>
+    </div>
+
+    <!-- 📑 NEW NON-REPEATING ADVANCED POPUP MODAL -->
+    <div id="pop-window" class="modal">
+        <div class="modal-content">
+            <h2 style="color: var(--accent-yellow); margin-bottom: 12px;">Advanced Operations Core</h2>
+            <div class="modal-grid">
+                <button onclick="runSequence('initialize')">1. INITIALISE SEQUENCE</button>
+                <button onclick="runSequence('oscillate')">2. OSCILLATE SEQUENCE</button>
+                <button onclick="runSequence('maintain')" class="btn-danger">3. MAINTAIN INFECTION</button>
+            </div>
+<button class="btn-sec" style="background-color: #15803d; color: #fff;" onclick="toggleModal('dos-window', true)">VIEW VISUAL RADAR</button>
+<!-- FIXED: Consolidated inner shapes and navigation control nodes -->
+<div id="dos-window" class="modal">
+    <div class="dos-content">
+        <div class="dos-header">CHARLIEBOT ENGINE V1.0b - SIDE VIEW CROSS SECTION</div>
+        
+        <div class="mine-profile-box">
+            <div class="shaft-barrel"></div>
+            <div class="haulage-drift"></div>
+            <div id="cube1-view" class="cube-block">C1</div>
+            <div id="cube3-view" class="cube-block">C3</div>
+            <div id="cube2-view" class="cube-block">C2</div>
+            <div class="gas-pocket-anomaly">CH4</div>
+        </div>
+        <!-- Live calculated data readout panel inside the DOS window -->
+<div style="font-size: 11px; margin-bottom: 10px; border: 1px dashed #00ff00; padding: 6px; background-color: #111;">
+    >> CH3 CORE MATRIX: <span id="dos-live-x">140</span>m TRACK DISPLACEMENT
+</div>
+
+
+        <!-- MOBILE CUBE NAVIGATION BUTTON PANEL -->
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <button style="background-color: #334155; color: #00ff00; border: 1px solid #00ff00; padding: 10px;" onclick="jogCube2(-15)">◀ JOG LEFT</button>
+            <button style="background-color: #334155; color: #00ff00; border: 1px solid #00ff00; padding: 10px;" onclick="jogCube2(15)">JOG RIGHT ▶</button>
+        </div>
+    
+    <!-- DUAL COMMAND LAYER PANEL: RETRACT & DECLARE OPERATIONS -->
+<div style="display: flex; gap: 8px; margin-bottom: 8px;">
+    <button style="background-color: #334155; color: #fbbf24; border: 1px solid #fbbf24; padding: 10px; font-size: 11px;" onclick="retractCube2()">⏮ RETRACT CUBE</button>
+    <button style="background-color: #334155; color: #ef4444; border: 1px solid #ef4444; padding: 10px; font-size: 11px;" onclick="declareInfection()">⚠ DECLARE INFECT</button>
+</div>
+<!-- Live Pressure Relief metric container -->
+<div style="font-size: 11px; margin-bottom: 10px; border: 1px dashed #00ff00; padding: 6px; background-color: #111; color: var(--accent-blue);" id="dos-pressure-box">
+    >> P_RELIEF STATUS: <span id="dos-live-p">101.3</span> kPa (ATMOSPHERIC)
+</div>
+<!-- Live Battery Power and Wave Signal Connectivity display panel -->
+<div style="font-size: 11px; margin-bottom: 10px; border: 1px dashed #fbbf24; padding: 6px; background-color: #111; color: var(--accent-yellow);">
+    >> SYS POWER: <span id="dos-bat">100</span>% | SIGNAL C1-C3 LINK: <span id="dos-signal">SECURE</span>
+</div>
+<!-- Safety README toggle system layout -->
+<button style="background-color: #fbbf24; color: #000; font-weight: bold; margin-bottom: 10px;" onclick="toggleReadMe()">📖 VIEW SAFETY README.TXT</button>
+
+<div id="readme-panel" style="display: none; background-color: #111; border: 1px dashed #fbbf24; padding: 10px; font-size: 10px; line-height: 1.4; color: #fbbf24; margin-bottom: 10px; text-align: left;">
+    ==================================================<br>
+    CHARLIEBOT OPERATIONAL README - DEEPER TERRAINS v1.0<br>
+    ==================================================<br>
+    1. ATTENUATION ALERT: Deep rock mass degrades signals. Do NOT exceed a 35m radius boundary.<br>
+    2. RELOCATION PROTOCOL: When active face advances, C1 and C3 MUST execute a forward "Leap-Frog" shift via rails.<br>
+    3. BACKFILL CHECK: Ensure hemp-fiber concrete slurry lines are extended to the new coordinates to maintain structural confinement.<br>
+    4. INTERLOCK RULE: De-energize all active blasting rigs BEFORE moving fixed modules C1 and C3.
+</div>
+        <button style="background-color: #00ff00; color: #000; font-weight: bold;" onclick="toggleModal('dos-window', false)">EXIT RADAR.EXE</button>
+    </div>
+</div>
+            <button class="btn-sec" style="margin-top: 5px;" onclick="togglePopup(false)">CLOSE WINDOW</button>
+        </div>
+    </div>
+
+<script>
+    let isRunning = false;
+
+function toggleModal(id, show) {
+    const target = document.getElementById(id);
+    
+    // FIXED: Removed silent return. Now prints an error to help you debug on mobile
+    if (!target) {
+        console.error(`CharlieBot Error: Layout container with ID '${id}' was not found in the DOM.`);
+        return;
+    }
+    
+    if (show) { 
+        target.classList.add("active"); 
+        document.body.classList.add("modal-open"); 
+    } else { 
+        target.classList.remove("active"); 
+        document.body.classList.remove("modal-open"); 
+    }
+}
+
+
+// Fallback logic to support old buttons using togglePopup name
+function togglePopup(show) {
+    toggleModal('pop-window', show);
+}
+
+    function print(msg, type = "info") {
+        const box = document.getElementById("console-out");
+        if (!box) return;
+        let cls = "log";
+        if (type === "success") cls += " log-ok";
+        if (type === "process") cls += " log-run";
+        if (type === "alert") cls += " log-err";
+        box.innerHTML += `<div class="${cls}">${msg}</div>`;
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function updateHeader(gas, flow, state, color) {
+        document.getElementById("h-methane").innerText = gas;
+        document.getElementById("h-flow").innerText = flow;
+        const stateEl = document.getElementById("h-state");
+        stateEl.innerText = state;
+        stateEl.style.color = `var(${color})`;
+    }
+
+    function runSequence(type) {
+        if (isRunning) return;
+        isRunning = true;
+        togglePopup(false);
+        
+        const btn = document.getElementById("btn-main");
+        btn.disabled = true; btn.style.backgroundColor = "#475569"; btn.innerText = "EXECUTING...";
+        document.getElementById("console-out").innerHTML = "";
+
+        const mass = parseFloat(document.getElementById("in-mass").value) || 4500;
+        const angle = parseFloat(document.getElementById("in-angle").value) || 0;
+        const velocity = parseFloat(document.getElementById("in-vel").value) || 2.5;
+
+        // 🛑 SAFETY LIMIT VERIFICATION
+        if (type === 'oscillate' && velocity > 5.0) {
+            print("❌ DEPLOYMENT HALTED: Velocity exceeds safe structural rail limit (Max: 5.0 m/s)!", "alert");
+            print("🤖 SYSTEM ACTION: Enforcing Governor Brake Interlock. Reduce velocity parameter.", "info");
+            endSequence();
+            return; // Terminates execution before the loop can start
+        }
+const kineticEnergyJoules = 0.5 * mass * Math.pow(velocity, 2);
+
+        // Add this line at the top of runSequence() to track the CSS block:
+const c2View = document.getElementById("cube2-view");
+
+
+        if (type === 'initialize') {
+            // 🛹 Demo 1: Elevation/Winch Shaft Descent Movement Analysis
+            print("▶️ INITIALISE SEQUENCE START: Testing shaft elevator vertical clearance.", "process");
+            updateHeader("0.00%", "5.0 m³/s", "VERTICAL DESCENT", "--accent-blue");
+            
+            setTimeout(() => {
+                print(`[ELEVATION] Vertical gravity load cleared: ${(mass * 9.81 / 1000).toFixed(1)} kN`, "info");
+                print("🏁 Shaft cage alignment secured at horizontal haulage station level.", "success");
+                endSequence();
+            }, 2000);
+        } else if (type === 'oscillate') {
+            print("▶️ OSCILLATE SEQUENCE START: Rail tracker deployed.", "process");
+            if (c2View) { c2View.style.left = "140px"; c2View.style.bottom = "35px"; }
+            
+            let dist = 0;
+            const loop = setInterval(() => {
+                dist += 4;
+                const fDrop = 0.02 * (dist / 1.6) * ((1.2 * 100) / 2);
+                print(`🚀 Advancing... Dist: ${dist}m | 💨 Vent Loss: ${fDrop.toFixed(1)} Pa`, "info");
+                
+                if (c2View) c2View.style.left = (140 + dist * 10) + "px";
+                
+                if (dist >= 12) {
+                    clearInterval(loop);
+                    
+                    // 📐 KINETIC ENERGY FORMULA: KE = 0.5 * m * v²
+                    const velocity = 2.5; // Assumed rail transit speed (m/s)
+                    const kineticEnergyJoules = 0.5 * mass * Math.pow(velocity, 2);
+                    
+                    print(`🎯 TARGET HIT! Pocket punctured at ${dist}m.`, "success");
+                    print(`💥 SHOCKWAVE ENERGY RELEASED: ${(kineticEnergyJoules / 1000).toFixed(2)} kJ`, "math");
+                    updateHeader("3.80%", "20.0 m³/s", "PURGE ACTIVE", "--accent-yellow");
+                    
+                    if (c2View) c2View.style.left = "290px";
+                    toggleModal('dos-window', true); 
+                    
+                    const dosBox = document.querySelector(".dos-content");
+                    if (dosBox) {
+                        dosBox.classList.add("shockwave-active");
+                        setTimeout(() => dosBox.classList.remove("shockwave-active"), 800);
+                    }
+                    endSequence();
+                }
+            }, 800); // FIXED: Added missing closing bracket and timer argument
+
+        } else if (type === 'maintain') {
+            // 🔒 Demo 3: "Maintain Infection" Emergency Gas Isolation & Shield Curing Procedure
+            print("🚨 CRITICAL: Gas containment breach! Launching structural remediation protocols.", "alert");
+            updateHeader("5.50%", "0.0 m³/s", "EMERGENCY SCRAM", "--accent-red");
+
+            setTimeout(() => {
+                print("🛠️ STEP 1: Actuating pneumatic line gates to lock and isolate methane leak.", "process");
+                print("🛠️ STEP 2: Slurry pumps firing. Injecting hemp-fiber concrete base pack into voids.", "process");
+                print("🔒 SYSTEM BALANCED: Triaxial compression restored. Geomechanical shift cured.", "success");
+                endSequence();
+            }, 2500);
+        }
+    }
+
+    function endSequence() {
+        isRunning = false;
+        const btn = document.getElementById("btn-main");
+btn.disabled = false; btn.style.backgroundColor = "var(--accent-blue)"; btn.innerText = "INITIATE DEPLOYMENT";}
+function scanRadarCoordinates() {
+    const c2 = document.getElementById("cube2-view");
+    if (!c2) return;
+    
+    // Reads the live CSS layout position from the screen
+    const liveX = window.getComputedStyle(c2).left;
+    const liveY = window.getComputedStyle(c2).bottom;
+    
+    // Prints the tracking vectors directly to your console
+    print(`[RADAR.EXE] Cube 2 Matrix Coordinates -> X: ${liveX} | Y: ${liveY}`, "success");
+}
+function jogCube2(offset) {
+    const c2 = document.getElementById("cube2-view");
+    const liveTxt = document.getElementById("dos-live-x");
+    if (!c2) return;
+    
+    let currentLeft = parseInt(c2.style.left) || 145;
+    let newLeft = currentLeft + offset;
+    
+    // Confines horizontal movement limits between the shaft and the tunnel end
+    if (newLeft >= 45 && newLeft <= 290) {
+        c2.style.left = newLeft + "px";
+        if (liveTxt) liveTxt.innerText = newLeft;
+
+        // 🚨 PROXIMITY REACTION SENSOR LOGIC
+        // If the cube passes 230px, it enters the dangerous high-gas extraction zone
+        if (newLeft >= 230 || newLeft <= 75) {
+            c2.classList.add("cube-danger-active");
+            print(`[WARNING] Cube 2 breached critical safety envelope threshold at ${newLeft}m!`, "alert");
+        } else {
+            c2.classList.remove("cube-danger-active");
+        }
+    }
+}
+// Automatically commands the mobile block to fly back to safe base coordinates
+function retractCube2() {
+    const c2 = document.getElementById("cube2-view");
+    const liveTxt = document.getElementById("dos-live-x");
+    if (!c2) return;
+    
+    // Smoothly slides C2 back to its safe baseline starting point (145px)
+    c2.style.left = "145px";
+    c2.classList.remove("cube-danger-active");
+    if (liveTxt) liveTxt.innerText = "145";
+    
+    print("⏮ PANIC COMMAND: Retracting Cube 2 to safety baseline substation.", "process");
+    // Paste this inside your functions to update scanning parameters live on your phone screen:
+scanForwardAnomalies();
+
+}
+
+// Global toggle flag to track infection state
+let isEmergencyActive = false;
+
+function declareInfection() {
+    const gasTarget = document.querySelector(".gas-pocket-anomaly");
+    const dosBox = document.querySelector(".dos-content");
+    const pBox = document.getElementById("dos-pressure-box");
+    const pTxt = document.getElementById("dos-live-p");
+    const btn = document.querySelector("button[onclick='declareInfection()']");
+
+    if (!isEmergencyActive) {
+        // =========================================================
+        // MODE A: INJECT FAULT / START SUPPRESSION FAN PROCESS
+        // =========================================================
+        isEmergencyActive = true;
+        
+        // 📐 FAN OVERPRESSURE CALCULATION: P = 0.5 * AirDensity * FanVelocity²
+        const fanVelocity = 18.5; // Emergency fan sprint velocity (m/s)
+        const totalPressurePa = 0.5 * 1.2 * Math.pow(fanVelocity, 2);
+        const pressureKPa = totalPressurePa / 1000; // Convert Pascals to kiloPascals
+
+        // UI Alert State Overrides
+        btn.innerText = "🟩 HEAL GAS SEAM";
+        btn.style.backgroundColor = "var(--accent-green)";
+        btn.style.color = "#000";
+        
+        updateHeader("9.99%", "45.0 m³/s", "SUPPRESSING...", "--accent-red");
+        print(`🚨 INFECTION DECLARED: Spreading 45m³/s containment air sweep.`, "alert");
+        print(`💨 FANS REPRESSING: Generating ${pressureKPa.toFixed(2)} kPa relief threshold to push back gas pocket.`, "process");
+
+        if (pTxt) pTxt.innerText = pressureKPa.toFixed(2) + " (FAN OVERPRESSURE)";
+        if (pBox) { pBox.style.borderColor = "var(--accent-red)"; pBox.style.color = "var(--accent-red)"; }
+        if (dosBox) { dosBox.style.borderColor = "var(--accent-red)"; dosBox.style.color = "var(--accent-red)"; }
+        if (gasTarget) {
+            gasTarget.style.borderColor = "var(--accent-red)";
+            gasTarget.style.color = "var(--accent-red)";
+            gasTarget.style.backgroundColor = "rgba(239, 68, 68, 0.4)";
+        }
+    } else {
+        // =========================================================
+        // MODE B: SYSTEM HEALING COMMAND (CLEARS FAULT)
+        // =========================================================
+        isEmergencyActive = false;
+
+        // Reset Button Text
+        btn.innerText = "⚠ DECLARE INFECT";
+        btn.style.backgroundColor = "#334155";
+        btn.style.color = "var(--accent-red)";
+
+        // Restore baseline environmental values
+        updateHeader("0.00%", "5.0 m³/s", "OPTIMAL", "--accent-green");
+        print("🟩 HEALING SYSTEM: Methane pocket successfully neutralised and sealed.", "success");
+        print("🔄 Telemetry stabilizing back to normal atmospheric baselines.", "info");
+
+        if (pTxt) pTxt.innerText = "101.3 (ATMOSPHERIC)";
+        if (pBox) { pBox.style.borderColor = "#00ff00"; pBox.style.color = "var(--accent-blue)"; }
+        if (dosBox) { dosBox.style.borderColor = "#00ff00"; dosBox.style.color = "#00ff00"; }
+        if (gasTarget) {
+            gasTarget.style.borderColor = "#00ff00";
+            gasTarget.style.color = "#00ff00";
+            gasTarget.style.backgroundColor = "rgba(0, 255, 0, 0.1)";
+        }
+    }
+    // Paste this inside your functions to update scanning parameters live on your phone screen:
+scanForwardAnomalies();
+}
+let batteryPercentage = 100;
+
+function scanForwardAnomalies() {
+    const c2 = document.getElementById("cube2-view");
+    const batTxt = document.getElementById("dos-bat");
+    const sigTxt = document.getElementById("dos-signal");
+    if (!c2) return;
+
+    let currentX = parseInt(c2.style.left) || 190;
+
+    // 🔋 BATTERY DISCHARGE FORMULA MECHANICS
+    // Emergency fan operations cause a high 4.5% drain rate, normal operations draw 0.8%
+    let drainFactor = isEmergencyActive ? 4.5 : 0.8;
+    batteryPercentage = Math.max(0, batteryPercentage - drainFactor);
+    if (batTxt) batTxt.innerText = Math.round(batteryPercentage);
+
+    // 📡 FIXED HUB SIGNAL CONSTANT CONNECTIVITY VERIFICATION
+    // C1 is anchored at 75px, C3 at 110px. Separation distance = 35px.
+    // In deep mining geology, constant layout separation prevents rock mass signal loss.
+    let separationDistance = 110 - 75; 
+    if (separationDistance === 35) {
+        if (sigTxt) { sigTxt.innerText = "100% (35m CONSTANT LINK)"; sigTxt.style.color = "var(--accent-green)"; }
+    } else {
+        if (sigTxt) { sigTxt.innerText = "SIGNAL DROPPED"; sigTxt.style.color = "var(--accent-red)"; }
+    }
+
+    // 🔍 FORWARD GEOLOGICAL METHANE SCANNING LOGIC
+    // Calculates what lies further down the horizontal extraction line profile
+    let distanceToNextSeam = 360 - currentX; // Assumes a hidden second pocket sits at the 360px marker
+    
+    if (distanceToNextSeam > 30) {
+        print(`🔍 SCANNER: Next secondary CH4 anomaly estimated ${distanceToNextSeam}m forward.`, "info");
+    } else {
+        print(`🚨 ADVANCED PROXIMITY ALERT: Critical secondary CH4 gas face detected ahead within ${distanceToNextSeam}m!`, "warning");
+    }
+}
+function toggleReadMe() {
+    const panel = document.getElementById("readme-panel");
+    if (!panel) return;
+    
+    // Simple toggle mechanism to open/hide documentation
+    if (panel.style.display === "none") {
+        panel.style.display = "block";
+        print("📖 README.TXT opened: Reviewing geomechanical relocation instructions.", "info");
+    } else {
+        panel.style.display = "none";
+    }
+}
+const gasTarget = document.querySelector(".gas-pocket-anomaly");
+if (gasTarget) {
+    gasTarget.style.borderColor = "var(--accent-red)";
+    gasTarget.style.color = "var(--accent-red)";
+    gasTarget.style.backgroundColor = "rgba(239, 68, 68, 0.2)";
+}
+</script>
+</body>
+</html>
